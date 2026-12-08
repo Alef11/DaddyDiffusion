@@ -1,239 +1,76 @@
 ﻿# DaddyDiffusion
 
-A fun quick project for using Z-Image-Turbo and making it more accessible! DaddyDiffusion provides a modern web interface for the powerful Z-Image-Turbo AI model, allowing you to generate stunning images with an easy-to-use interface.
+A local AI image studio for Windows + NVIDIA. Download models, generate images and browse your library from a web UI. All compute runs on your own GPU.
 
-## About
+- **Models** (downloaded from the web UI):
+  - **Z-Image-Turbo**: 8 steps, photoreal, fast. Variants: BF16, INT8, NVFP4.
+  - **Qwen-Image 2.1** ([Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1)): native 4 MP, strong typography. Variants: INT8, BF16, Turbo 8-step.
+  - **Qwen-Image 2.1 Uncensored Omni** ([chatrlabs](https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized)). Variants: FP8, NVFP4, INT8. Optional 8- and 4-step turbo LoRAs.
+- **Generate**: prompt and negative prompt, size presets, steps, CFG, sampler and scheduler, seed lock, batch count, turbo LoRA toggle, live step previews and a queue.
+- **Gallery**: search, filter by model, favourites, full-size viewer with all parameters, and *Reuse settings*. Parameters are also embedded in every PNG.
+- **System**: live GPU, VRAM, CPU and RAM charts, temperatures and power, the engine log, and a *Free VRAM* button.
 
-DaddyDiffusion wraps the Tongyi-MAI Z-Image-Turbo model in a clean, responsive web application. Generate AI images in seconds with real-time status updates, dark/light mode, and a beautiful UI powered by React and shadcn/ui.
+## Using it
 
-## Features
+1. Download `DaddyDiffusion.exe` and double-click it.
+2. On the first start it installs a private Python 3.12 with PyTorch (CUDA 13). That is a download of about 3–4 GB and takes a few minutes. Later starts take seconds.
+3. Your browser opens at `http://127.0.0.1:7860`. Go to **Models** and download one. Z-Image-Turbo INT8 is a good first pick.
+4. Keep the console window open while you use the app. Closing it stops everything and frees the GPU.
 
--  **Modern Web Interface** - Clean, responsive design that works on any device
--  **Fast Generation** - Powered by Z-Image-Turbo for quick results
--  **Dark/Light Mode** - Toggle themes with persistent preference
--  **Real-time Updates** - Live status monitoring during generation
--  **Easy Downloads** - One-click image downloads
--  **Parameter Control** - Adjust width, height, and inference steps
--  **Health Monitoring** - Always know if your API is responsive
+**Requirements:**
+- Windows 10/11 x64
+- An NVIDIA GPU, RTX 30-series or newer. Tuned for an RTX 5080 (16 GB): NVFP4 and FP8 run natively on RTX 50.
+- NVIDIA driver **580 or newer**
+- 32 GB RAM or more. 64 GB is recommended for the Qwen models, which offload through RAM.
+- 30–60 GB free disk for models
 
-## Prerequisites
+**Where your files live:** everything is under `%LOCALAPPDATA%\DaddyDiffusion`:
+- `data\models`: the models
+- `data\outputs\YYYY-MM-DD`: your images
+- `data\logs`: the logs
 
-- **CUDA-compatible GPU** (NVIDIA graphics card with CUDA support)
-- **Python 3.9+** installed
-- **Node.js 18+** installed
-- **Git** (optional, for cloning)
+You can move the data folder in **Settings** (restart required). The UI is only reachable from this PC (bound to 127.0.0.1).
 
-## Installation Guide
+> The Qwen-Image 2.1 models are under the *Qwen Research License*: non-commercial use only. Z-Image-Turbo is Apache-2.0.
 
-### Step 1: Clone or Download the Project
-
-```bash
-git clone <your-repo-url>
-cd DaddyDiffusion
-```
-
-### Step 2: Set Up Python Environment
-
-**Important:** Depending on your GPU and CUDA version, you may need to install PyTorch with specific CUDA compatibility.
-
-#### Option A: Quick Install (if compatible)
-
-```bash
-pip install -r requirements.txt
-```
-
-#### Option B: Custom PyTorch Installation (Recommended for GPU compatibility)
-
-1. **Create a virtual environment:**
-   ```bash
-   python -m venv venv
-   
-   # On Windows:
-   venv\Scripts\activate
-   
-   # On Linux/Mac:
-   source venv/bin/activate
-   ```
-
-2. **Check your CUDA version:**
-   ```bash
-   nvidia-smi
-   ```
-   Look for "CUDA Version" in the output (e.g., CUDA 11.8, 12.1, etc.)
-
-3. **Install PyTorch, torchvision, and torchaudio:**
-   
-   Visit [https://pytorch.org/get-started/locally/](https://pytorch.org/get-started/locally/) and select:
-   - Your OS (Windows/Linux/Mac)
-   - Package Manager: pip
-   - Language: Python
-   - Compute Platform: Your CUDA version
-   
-   Copy the generated command and run it. For example:
-   
-   ```bash
-   # CUDA 11.8 example:
-   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-   
-   # CUDA 12.1 example:
-   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-   ```
-
-4. **Install remaining dependencies:**
-   
-   **Important:** Z-Image-Turbo requires diffusers to be installed from source (not PyPI).
-   
-   ```bash
-   pip install git+https://github.com/huggingface/diffusers transformers accelerate fastapi uvicorn pydantic pillow
-   ```
-   
-   Or simply use the requirements file:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-### Step 3: Set Up Frontend
-
-```bash
-cd frontend
-npm install
-cd ..
-```
-
-### Step 4: Initialize Database
-
-The database will be created automatically on first run, or you can initialize it manually:
-
-```bash
-cd backend/database
-python dbconnector.py
-cd ../..
-```
-
-### Step 5: Run the Application
-
-**Easy Way - Use the batch file (Windows):**
-```bash
-start.bat
-```
-
-**Manual Way:**
-
-Terminal 1 - Backend:
-```bash
-python backend/main.py
-```
-
-Terminal 2 - Frontend:
-```bash
-cd frontend
-npm run dev
-```
-
-Then open your browser to [http://localhost:5173](http://localhost:5173)
-
-## Usage
-
-1. **Enter a Prompt** - Describe the image you want to generate
-2. **Set Parameters:**
-   - Width: 512-2048px
-   - Height: 512-2048px
-   - Inference Steps: 1-50 (9 is default and works great)
-3. **Click Generate** - Watch the loading animation
-4. **Download** - Save your masterpiece!
-
-## Troubleshooting
-
-### AutoTokenizer Import Error
-
-If you see `RuntimeError: Failed to import diffusers.pipelines.z_image.pipeline_z_image` with `Could not import module 'AutoTokenizer'`:
-
-**Solution:**
-1. Make sure `transformers` is installed: `pip install transformers`
-2. Ensure you installed diffusers from source (not PyPI): `pip install git+https://github.com/huggingface/diffusers`
-3. If issues persist, reinstall all dependencies: `pip install -r requirements.txt --force-reinstall`
-
-### CUDA/GPU Issues
-
-If you get errors about CUDA not being available:
-- Make sure you have an NVIDIA GPU with CUDA support
-- Install the correct PyTorch version for your CUDA version (see Step 2B above)
-- Update your NVIDIA drivers: [https://www.nvidia.com/Download/index.aspx](https://www.nvidia.com/Download/index.aspx)
-
-### Out of Memory Errors
-
-If your GPU runs out of memory:
-- Reduce the image dimensions (try 512x512 or 768x768)
-- Close other GPU-intensive applications
-- Consider using a smaller batch size or fewer inference steps
-
-### Frontend Won'\''t Start
-
-```bash
-cd frontend
-rm -rf node_modules
-npm install
-npm run dev
-```
-
-### Backend API Errors
-
-Make sure all Python dependencies are installed:
-```bash
-pip install -r requirements.txt
-```
-
-## API Endpoints
-
-- `POST /generate-image` - Start image generation
-- `GET /status/{job_id}` - Check generation status
-- `GET /image/{job_id}` - Retrieve generated image
-- `GET /health` - API health check
-
-## Technology Stack
-
-**Backend:**
-- FastAPI
-- Z-Image-Turbo (Tongyi-MAI)
-- PyTorch
-- SQLite
-
-**Frontend:**
-- React 18
-- TypeScript
-- Vite
-- Tailwind CSS
-- shadcn/ui
-
-## Project Structure
+## How it works
 
 ```
-DaddyDiffusion/
- backend/
-    main.py              # FastAPI server
-    api/                 # API endpoints
-    database/            # SQLite database
-    generator/           # Image generation logic
-    utils/               # Helper functions
- frontend/
-    src/
-       components/      # React components
-       hooks/           # Custom hooks
-       lib/             # API client
-       types/           # TypeScript types
-    package.json
- outputs/                 # Generated images
- requirements.txt         # Python dependencies
- start.bat               # Quick start script
+DaddyDiffusion.exe  (Rust launcher with an embedded payload)
+ ├─ unpacks the app → %LOCALAPPDATA%\DaddyDiffusion\app\<version>
+ ├─ uv sync → private Python 3.12 + torch cu130 venv
+ └─ python -m daddydiffusion          (FastAPI, 127.0.0.1:7860)
+     ├─ serves the React UI + REST API + /api/ws live events
+     ├─ model downloader (parallel HTTP range requests, resumable)
+     ├─ job queue → builds ComfyUI API graphs per model
+     └─ headless ComfyUI subprocess    (the GPU engine: VRAM management, FP8/NVFP4/INT8 kernels)
 ```
 
-## License
+| Path | What |
+|---|---|
+| `backend/daddydiffusion/` | Python backend: `catalog.py` (models), `downloader.py`, `engine/` (ComfyUI process, client, workflow graphs), `jobs.py`, `gallery.py`, `monitor.py`, `app.py` |
+| `frontend/` | React 19 + TypeScript + Tailwind v4 + shadcn/ui (Vite) |
+| `launcher/` | Rust source of `DaddyDiffusion.exe` |
+| `scripts/` | `dev.ps1`, `build.ps1`, `fetch_comfy.ps1`, `make_payload.py` |
 
-This is a fun quick project - feel free to use and modify as you like!
+### Adding a model
 
-## Credits
+Add the files and a `ModelDef` to `backend/daddydiffusion/catalog.py`. If it needs a new graph, add a builder in `engine/workflows.py`. The UI picks it up automatically.
 
-Built with  using:
-- [Z-Image-Turbo](https://github.com/Tongyi-MAI/Z-Image-Turbo) by Tongyi-MAI
-- [shadcn/ui](https://ui.shadcn.com/)
-- [FastAPI](https://fastapi.tiangolo.com/)
+## Development
+
+Needs git, [uv](https://docs.astral.sh/uv/), Node.js 20+ and, for the exe, Rust.
+
+```powershell
+cd backend; uv sync; cd ..
+./scripts/dev.ps1          # backend + engine on :7860, Vite on http://localhost:5173
+cd backend; uv run pytest  # backend tests
+```
+
+### Building the exe
+
+```powershell
+./scripts/build.ps1        # → dist/DaddyDiffusion.exe
+```
+
+The build vendors ComfyUI (pinned in `scripts/fetch_comfy.ps1`), builds the UI, bundles everything plus `uv.exe` into `launcher/payload/payload.zip`, and compiles the launcher with that payload embedded.

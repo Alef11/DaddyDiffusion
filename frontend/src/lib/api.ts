@@ -1,42 +1,83 @@
-﻿import axios from 'axios';
 import type {
-  GenerateImageRequest,
-  GenerateImageResponse,
-  JobStatusResponse,
-  HealthCheckResponse,
-} from '@/types/api.types';
+  DownloadTask,
+  GenerateRequest,
+  ImageRecord,
+  Job,
+  ModelsResponse,
+  Settings,
+  SystemInfo,
+} from "./types"
 
-const API_BASE_URL = '/api';
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
 
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    headers: init?.body ? { "Content-Type": "application/json", ...init.headers } : init?.headers,
+  })
+  if (!res.ok) {
+    let msg = `${res.status} ${res.statusText}`
+    try {
+      const body = await res.json()
+      if (typeof body.detail === "string") msg = body.detail
+      else if (Array.isArray(body.detail)) msg = body.detail.map((d: { loc?: string[]; msg: string }) => `${d.loc?.slice(-1)[0] ?? ""}: ${d.msg}`).join("\n")
+    } catch {
+      /* not json */
+    }
+    throw new ApiError(res.status, msg)
+  }
+  return res.json() as Promise<T>
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) })
+
+export interface ImageQuery {
+  q?: string
+  model?: string
+  favorite?: boolean
+  cursor?: string | null
+  limit?: number
+}
+
+export const api = {
+  health: () => request<{ status: string; version: string }>("/health"),
+  models: () => request<ModelsResponse>("/models"),
+  download: (modelId: string, target: string) => request<DownloadTask>(`/models/${modelId}/download`, json("POST", { target })),
+  cancelDownload: (taskId: string) => request<{ ok: boolean }>(`/downloads/${taskId}/cancel`, json("POST")),
+  deleteModel: (modelId: string, target: string) =>
+    request<{ removed: string[] }>(`/models/${modelId}?target=${encodeURIComponent(target)}`, json("DELETE")),
+
+  generate: (req: GenerateRequest) => request<Job>("/generate", json("POST", req)),
+  queue: () => request<Job[]>("/queue"),
+  cancelJob: (id: string) => request<{ ok: boolean }>(`/queue/${id}/cancel`, json("POST")),
+
+  images: (q: ImageQuery) => {
+    const p = new URLSearchParams()
+    if (q.q) p.set("q", q.q)
+    if (q.model) p.set("model", q.model)
+    if (q.favorite) p.set("favorite", "true")
+    if (q.cursor) p.set("cursor", q.cursor)
+    p.set("limit", String(q.limit ?? 60))
+    return request<{ items: ImageRecord[]; next_cursor: string | null }>(`/images?${p}`)
   },
-});
+  setFavorite: (id: string, favorite: boolean) => request<ImageRecord>(`/images/${id}`, json("PATCH", { favorite })),
+  deleteImage: (id: string) => request<{ ok: boolean }>(`/images/${id}`, json("DELETE")),
 
-export const generateImage = async (
-  request: GenerateImageRequest
-): Promise<GenerateImageResponse> => {
-  const response = await api.post<GenerateImageResponse>(
-    '/generate-image',
-    request
-  );
-  return response.data;
-};
+  system: () => request<SystemInfo>("/system"),
+  freeVram: () => request<{ ok: boolean }>("/system/free-vram", json("POST")),
+  restartEngine: () => request<{ ok: boolean }>("/system/restart-engine", json("POST")),
+  openFolder: (which: "outputs" | "models" | "data" | "logs") => request<{ ok: boolean }>("/system/open-folder", json("POST", { which })),
 
-export const getJobStatus = async (
-  jobId: string
-): Promise<JobStatusResponse> => {
-  const response = await api.get<JobStatusResponse>(`/status/${jobId}`);
-  return response.data;
-};
+  settings: () => request<Settings>("/settings"),
+  saveSettings: (patch: Partial<Settings>) => request<Settings>("/settings", json("PUT", patch)),
+}
 
-export const getImageUrl = (jobId: string): string => {
-  return `http://localhost:8000/image/${jobId}`;
-};
-
-export const checkHealth = async (): Promise<HealthCheckResponse> => {
-  const response = await api.get<HealthCheckResponse>('/health');
-  return response.data;
-};
+export const imageUrl = (id: string) => `/api/images/${id}/file`
+export const thumbUrl = (id: string) => `/api/images/${id}/thumb`
+export const downloadUrl = (id: string) => `/api/images/${id}/file?download=true`
