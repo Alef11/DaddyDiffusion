@@ -1,72 +1,28 @@
-﻿import { useState } from 'react'
-import { ThemeProvider } from './components/ThemeProvider'
-import { ThemeToggle } from './components/ThemeToggle'
-import { HealthStatus } from './components/HealthStatus'
-import { ImagePromptForm } from './components/ImagePromptForm'
-import { ImageDisplay } from './components/ImageDisplay'
-import { useJobPolling } from './hooks/useJobPolling'
-import { generateImage } from './lib/api'
-import type { GenerateImageRequest } from './types/api.types'
-import { Sparkles } from 'lucide-react'
+import { Route, Routes } from "react-router"
+import { AppSidebar } from "@/components/app-sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { useLiveSocket } from "@/lib/live"
+import GalleryPage from "@/pages/gallery"
+import GeneratePage from "@/pages/generate"
+import ModelsPage from "@/pages/models"
+import SettingsPage from "@/pages/settings"
+import SystemPage from "@/pages/system"
 
-function App() {
-  const [currentJobId, setCurrentJobId] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const { jobStatus, isPolling, error } = useJobPolling(currentJobId)
-
-  const handleGenerateImage = async (request: GenerateImageRequest) => {
-    try {
-      setIsSubmitting(true)
-      const response = await generateImage(request)
-      setCurrentJobId(response.job_id)
-    } catch (err) {
-      console.error('Failed to start image generation:', err)
-      alert('Failed to start image generation. Please check if the API is running.')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const isGenerating = isSubmitting || isPolling
-
+export default function App() {
+  useLiveSocket()
   return (
-    <ThemeProvider defaultTheme="system" storageKey="DaddyDiffusion-theme">
-      <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="container flex h-16 items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-primary" />
-              <h1 className="text-xl font-bold">DaddyDiffusion</h1>
-            </div>
-            <ThemeToggle />
-          </div>
-        </header>
-
-        <main className="container flex-1 py-8">
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div className="space-y-8">
-              <ImagePromptForm 
-                onSubmit={handleGenerateImage} 
-                isGenerating={isGenerating}
-              />
-            </div>
-
-            <div className="space-y-8">
-              <ImageDisplay 
-                jobStatus={jobStatus} 
-                isGenerating={isGenerating}
-                error={error}
-              />
-            </div>
-          </div>
-        </main>
-
-        <footer className="mt-auto">
-          <HealthStatus />
-        </footer>
-      </div>
-    </ThemeProvider>
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset className="min-w-0">
+        <Routes>
+          <Route path="/" element={<GeneratePage />} />
+          <Route path="/gallery" element={<GalleryPage />} />
+          <Route path="/models" element={<ModelsPage />} />
+          <Route path="/system" element={<SystemPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<GeneratePage />} />
+        </Routes>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
-
-export default App

@@ -1,3 +1,16 @@
-database
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
 
-outputs
+# Vendored engine (fetched by scripts/fetch_comfy.ps1)
+backend/vendor/
+
+# Launcher build artefacts
+launcher/target/
+launcher/payload/
+dist/
+
+# Local data when DD_HOME points into the repo
+.dd-home/
